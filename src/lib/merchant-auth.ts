@@ -5,7 +5,7 @@ const secret = process.env.MERCHANT_SESSION_SECRET || process.env.ADMIN_SECRET_K
 if (!secret) throw new Error('MERCHANT_SESSION_SECRET or ADMIN_SECRET_KEY must be configured.');
 
 export function hashMerchantPassword(password: string) {
-  const salt = createHmac('sha256', secret).update(crypto.randomUUID()).digest('hex').slice(0, 32);
+  const salt = createHmac('sha256', getSecret()).update(crypto.randomUUID()).digest('hex').slice(0, 32);
   const hash = scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${hash}`;
 }
