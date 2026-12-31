@@ -103,7 +103,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const pointsAwarded = business.pointsPerVisit * business.happyHourMultiplier;
+    const basePointsAwarded = business.pointsPerVisit * business.happyHourMultiplier;
+    let mysteryReward: { label: string; points: number } | null = null;
+    let mysteryPoints = 0;
 
     const updatedMembership = await prisma.$transaction(async (tx) => {
       await tx.customerDevice.update({
@@ -115,7 +117,7 @@ export async function POST(req: NextRequest) {
         ? await tx.membership.update({
             where: { id: existingMembership.id },
             data: {
-              pointsBalance: { increment: pointsAwarded },
+              pointsBalance: { increment: basePointsAwarded },
               totalVisits: { increment: 1 },
               lastVisitAt: new Date(),
             },
@@ -124,7 +126,7 @@ export async function POST(req: NextRequest) {
             data: {
               customerId: device.customerId,
               businessId: business.id,
-              pointsBalance: pointsAwarded,
+              pointsBalance: basePointsAwarded,
               totalVisits: 1,
               lastVisitAt: new Date(),
             },
@@ -134,10 +136,30 @@ export async function POST(req: NextRequest) {
         data: {
           membershipId: membership.id,
           type: 'EARN',
-          points: pointsAwarded,
+          points: basePointsAwarded,
           source: existingMembership ? 'SCAN' : 'FIRST_SCAN',
         },
       });
+
+      if (business.mysteryEnabled && membership.totalVisits % Math.max(1, business.mysteryEveryVisits) === 0) {
+        const configured = Array.isArray(business.mysteryRewards) ? business.mysteryRewards as Array<{label:string;weight:number;points:number}> : [];
+        const rewards = configured.length ? configured : [
+          { label: '+15 bonus points', weight: 80, points: 15 },
+          { label: '+50 bonus points', weight: 15, points: 50 },
+          { label: 'Mystery surprise', weight: 5, points: 0 },
+        ];
+        const totalWeight = rewards.reduce((sum, reward) => sum + Math.max(0, Number(reward.weight)), 0);
+        if (totalWeight > 0) {
+          let roll = Math.random() * totalWeight;
+          const selected = rewards.find(reward => (roll -= Math.max(0, Number(reward.weight))) <= 0) || rewards[rewards.length - 1];
+          mysteryReward = { label: selected.label, points: Math.max(0, Number(selected.points) || 0) };
+          mysteryPoints = mysteryReward.points;
+          if (mysteryPoints > 0) {
+            await tx.membership.update({ where: { id: membership.id }, data: { pointsBalance: { increment: mysteryPoints } } });
+            await tx.transaction.create({ data: { membershipId: membership.id, type: 'EARN', points: mysteryPoints, source: 'MYSTERY_REWARD' } });
+          }
+        }
+      }
 
       if (business.whatsappQuotaUsed < business.whatsappQuotaLimit) {
         await tx.business.update({
@@ -146,12 +168,13 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      return membership;
+      return tx.membership.findUniqueOrThrow({ where: { id: membership.id } });
     });
 
+    const pointsAwarded = basePointsAwarded + mysteryPoints;
     await sendWhatsAppMessage({
       toPhone: device.customer.phone,
-      message: `Checked in at *${business.name}*! +${pointsAwarded} pts. Balance: *${updatedMembership.pointsBalance} pts*.`,
+      message: `Checked in at *${business.name}*! +${basePointsAwarded} pts.${mysteryReward ? ` Mystery reward: ${mysteryReward.label}.` : ''} Balance: *${updatedMembership.pointsBalance} pts*.`,
     });
 
     const nextOffer = business.offers.find((o) => o.pointsRequired > updatedMembership.pointsBalance) || null;
@@ -167,6 +190,7 @@ export async function POST(req: NextRequest) {
       },
       membership: updatedMembership,
       pointsAwarded,
+      mysteryReward,
       nextOffer,
       offers: business.offers,
     });
