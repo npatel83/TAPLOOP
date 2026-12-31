@@ -12,6 +12,7 @@ enum Category {
   SALON
   GYM
   RESTAURANT
+  OTHER
 }
 
 enum SubscriptionStatus {
