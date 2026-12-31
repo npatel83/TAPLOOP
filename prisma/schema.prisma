@@ -30,6 +30,7 @@ enum TransactionSource {
   SCAN
   GOOGLE_REVIEW
   CASHIER
+  MYSTERY_REWARD
 }
 
 enum RedemptionStatus {
@@ -38,11 +39,29 @@ enum RedemptionStatus {
   EXPIRED
 }
 
+enum PlanRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentRequestStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
 model Business {
   id                  String             @id @default(cuid())
   slug                String             @unique
   name                String
   category            Category
+  customCategory      String?
+  ownerName           String?
+  phone               String?
+  email               String?
+  shopAddress         String?
+  gstNumber           String?
   lat                 Float
   lng                 Float
   pointsPerVisit      Int                @default(10)
@@ -54,11 +73,86 @@ model Business {
   whatsappQuotaLimit  Int                @default(500)
   googleReviewUrl     String?
   reviewBonusPoints   Int                @default(25)
+  mysteryEnabled      Boolean            @default(false)
+  mysteryEveryVisits  Int                @default(3)
+  mysteryRewards      Json?
   createdAt           DateTime           @default(now())
 
-  nfcTags     NfcTag[]
-  memberships Membership[]
-  offers      Offer[]
+  nfcTags       NfcTag[]
+  memberships   Membership[]
+  offers        Offer[]
+  merchantLogin MerchantLogin?
+  planRequests  PlanRequest[]
+  paymentRequests PaymentRequest[]
+  monthlyReports MonthlyReport[]
+}
+
+model MerchantLogin {
+  id           String   @id @default(cuid())
+  businessId   String   @unique
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+model Plan {
+  id               String   @id @default(cuid())
+  name             String   @unique
+  monthlyPricePaise Int
+  description      String?
+  features         Json?
+  isActive         Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  requests         PlanRequest[]
+}
+
+model PlanRequest {
+  id         String            @id @default(cuid())
+  businessId String
+  planId     String
+  status     PlanRequestStatus @default(PENDING)
+  requestedAt DateTime         @default(now())
+  reviewedAt DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  plan     Plan     @relation(fields: [planId], references: [id])
+  payment  PaymentRequest?
+}
+
+model PaymentRequest {
+  id            String               @id @default(cuid())
+  businessId    String
+  planRequestId String               @unique
+  amountPaise   Int
+  status        PaymentRequestStatus @default(PENDING)
+  paymentUrl    String?
+  createdAt     DateTime             @default(now())
+  paidAt        DateTime?
+
+  business    Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  planRequest PlanRequest @relation(fields: [planRequestId], references: [id], onDelete: Cascade)
+}
+
+model MonthlyReport {
+  id          String   @id @default(cuid())
+  businessId  String
+  month       Int
+  year        Int
+  totalVisits Int
+  uniqueCustomers Int
+  repeatCustomers Int
+  pointsIssued Int
+  generatedAt DateTime @default(now())
+  sentAt      DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, month, year])
 }
 
 model NfcTag {
