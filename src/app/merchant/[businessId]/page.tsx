@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, use } from 'react';
+import { useEffect, useState, useCallback, use } from 'react';\nimport { useRouter } from 'next/navigation';
 import { Users, Repeat, Gift, Zap, Printer, CheckCircle2, Plus, Loader2, BellRing } from 'lucide-react';
 import PrintTentCardModal from '@/components/PrintTentCardModal';
 
@@ -8,7 +8,7 @@ interface MerchantData {
   business: {
     id: string;
     name: string;
-    happyHourMultiplier: number;
+    happyHourMultiplier: number;\n    pointsPerVisit: number;\n    mysteryEnabled: boolean;\n    mysteryRewards: Array<{label:string;weight:number;points:number}> | null;
     googleReviewUrl: string | null;
     nfcTags: Array<{ tagCode: string }>;
     offers: Array<{ id: string; title: string; pointsRequired: number; isActive: boolean }>;
@@ -24,7 +24,7 @@ interface MerchantData {
 }
 
 export default function MerchantDashboard({ params }: { params: Promise<{ businessId: string }> }) {
-  const { businessId } = use(params);
+  const { businessId } = use(params);\n  const router = useRouter();
   const [data, setData] = useState<MerchantData | null>(null);
   const [pin, setPin] = useState('1234');
   const [newOfferTitle, setNewOfferTitle] = useState('');
@@ -35,13 +35,13 @@ export default function MerchantDashboard({ params }: { params: Promise<{ busine
 
   const fetchData = useCallback(async () => {
     const res = await fetch(`/api/merchant/${businessId}`);
-    if (res.ok) {
+    if (res.status === 401) { router.push('/merchant-login'); setLoading(false); return; }\n    if (res.ok) {
       const json: MerchantData = await res.json();
       setData(json);
       setReviewUrl((prev) => prev || json.business.googleReviewUrl || '');
     }
     setLoading(false);
-  }, [businessId]);
+  }, [businessId, router]);
 
   useEffect(() => {
     fetchData();
@@ -71,7 +71,7 @@ export default function MerchantDashboard({ params }: { params: Promise<{ busine
     fetchData();
   };
 
-  const saveReviewUrl = async () => {
+  const savePoints = async (value: number) => {\n    await fetch(\`/api/merchant/\${businessId}/settings\`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pointsPerVisit: value }) });\n    fetchData();\n  };\n\n  const toggleMystery = async () => {\n    if (!data) return;\n    await fetch(\`/api/merchant/\${businessId}/settings\`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mysteryEnabled: !data.business.mysteryEnabled }) });\n    fetchData();\n  };\n\n  const saveReviewUrl = async () => {
     await fetch(`/api/merchant/${businessId}/settings`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
