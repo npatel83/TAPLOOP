@@ -18,6 +18,7 @@ export default function LandingPage() {
             <a href="#features" className="hover:text-white">Features</a>
             <a href="#pricing" className="hover:text-white">Pricing</a>
             <Link href="/my-cards" className="hover:text-white">My Wallet</Link>
+            <Link href="/merchant-login" className="hover:text-emerald-300">Merchant Login</Link>
           </nav>
           <Link
             href="/t/pilot_001"
@@ -31,7 +32,7 @@ export default function LandingPage() {
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-2 lg:py-24">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
-            <Sparkles className="h-3.5 w-3.5" /> Built for Gujarat Local Businesses
+            <Sparkles className="h-3.5 w-3.5" /> Built for Local Businesses
           </span>
           <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
             Turn walk-ins into{' '}
@@ -62,7 +63,7 @@ export default function LandingPage() {
         <LiveSimulator />
       </section>
 
-      <section id="how" className="border-t border-white/10 py-20">
+      <section id="how" className="border-t border-white/10 py-20">\n        <div className="mx-auto max-w-6xl px-4 pb-8"><h2 className="text-3xl font-black text-white">How TapLoop Works</h2><p className="mt-2 text-slate-400">A simple three-step loyalty journey.</p></div>
         <div className="mx-auto max-w-6xl px-4 grid gap-6 md:grid-cols-3">
           {[
             ['01', 'Tap NFC or Scan QR', 'First-timers verify via 1-step WhatsApp OTP; regulars check in silently.'],
@@ -78,7 +79,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="features" className="border-t border-white/10 py-20">
+      <section id="features" className="border-t border-white/10 py-20">\n        <div className="mx-auto max-w-6xl px-4 pb-8"><h2 className="text-3xl font-black text-white">Loyalty Features</h2><p className="mt-2 text-slate-400">Tools that help local businesses build repeat visits.</p></div>
         <div className="mx-auto max-w-6xl px-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
             [Wallet, 'Shop-Specific Wallets', 'Isolated balances per business.'],
@@ -98,7 +99,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="pricing" className="border-t border-white/10 py-20">
+      <section id="pricing" className="border-t border-white/10 py-20">\n        <div className="mx-auto max-w-6xl px-4 pb-8"><h2 className="text-3xl font-black text-white">Simple Monthly Plans</h2><p className="mt-2 text-slate-400">Choose a plan that fits your business.</p></div>
         <div className="mx-auto max-w-6xl px-4 grid gap-6 lg:grid-cols-3">
           {[
             ['Starter QR', '₹299', false, ['1 QR standee', 'Up to 3 offers', 'In-app progress bar']],
